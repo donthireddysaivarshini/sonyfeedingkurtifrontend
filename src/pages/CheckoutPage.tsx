@@ -20,7 +20,6 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SearchModal } from '../components/layout/SearchModal';
 import { MobileDrawer } from '../components/layout/MobileDrawer';
-import { AuthModal } from '../components/auth/AuthModal';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -947,12 +946,19 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Boutique Policy Notice */}
-                <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl text-[11px] text-amber-900 leading-relaxed flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                  <div>
-                    <strong>Boutique Policy:</strong> No Cash on Delivery (COD) or Returns/Refunds. We provide guaranteed <strong>Exchange for Damaged Products</strong> within 7 days of delivery.
+                {/* Boutique Policy Informational Note */}
+                <div className="p-3.5 bg-amber-50/80 border border-amber-200 rounded-xl text-[11px] text-amber-900 leading-relaxed">
+                  <div className="flex items-start gap-2 mb-1.5">
+                    <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-xs">Boutique Policy:</strong>
+                    </div>
                   </div>
+                  <ul className="list-disc pl-7 space-y-1 text-amber-900/90 text-[11px]">
+                    <li><strong>No Returns or Cash Refunds</strong> — All sales are final once payment is confirmed.</li>
+                    <li><strong>Exchange for Damaged Products Only</strong> — If you receive a damaged or defective item, you may request an exchange within <strong>7 days</strong> of delivery.</li>
+                    <li><strong>Mandatory Continuous Unboxing Video</strong> — To qualify for damage exchange, a continuous unboxing video (from sealed parcel to product inspection) must be recorded and submitted as proof.</li>
+                  </ul>
                 </div>
 
                 {/* Payment Security Assurance */}
@@ -1145,7 +1151,7 @@ export const CheckoutPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full flex items-center justify-center gap-2 bg-brand-maroon hover:bg-brand-maroon/90 text-white py-3.5 px-4 rounded-xl font-semibold text-sm shadow-md transition-all hover:shadow-lg disabled:opacity-50 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-semibold text-sm shadow-md transition-all hover:shadow-lg disabled:opacity-50 cursor-pointer bg-brand-maroon hover:bg-brand-maroon/90 text-white"
                 >
                   {isSubmitting ? (
                     <>
@@ -1198,8 +1204,6 @@ export const CheckoutPage: React.FC = () => {
         onOpenCart={() => {}}
       />
 
-      {/* Auth Modal */}
-      <AuthModal />
     </div>
   );
 };

@@ -52,14 +52,28 @@ export const AuthModal: React.FC = () => {
 
     try {
       if (mode === 'login') {
-        const res = await login(formData.email, formData.password);
+        // Support login by phone or email
+        const identifier = formData.phone.trim() || formData.email.trim();
+        const res = await login(identifier, formData.password);
         if (!res.success) {
-          setErrorMessage(res.message || 'Invalid email or password.');
+          setErrorMessage(res.message || 'Invalid phone/email or password.');
         }
       } else {
+        // Signup requires name + phone (mandatory) + password; email optional
+        if (!formData.name.trim()) {
+          setErrorMessage('Full Name is required.');
+          setLoading(false);
+          return;
+        }
+        const phoneClean = formData.phone.replace(/\D/g, '');
+        if (!/^[6-9]\d{9}$/.test(phoneClean)) {
+          setErrorMessage('A valid 10-digit Indian mobile number is required.');
+          setLoading(false);
+          return;
+        }
         const res = await signup({
           name: formData.name,
-          email: formData.email,
+          email: formData.email || '',
           phone: formData.phone,
           password: formData.password,
         });
@@ -176,17 +190,17 @@ export const AuthModal: React.FC = () => {
             </div>
           )}
 
-          {/* Google Sign-In Button */}
+          {/* Google Sign-In Button — Highlighted as recommended */}
           <button
             type="button"
             onClick={() => googleLogin()}
             disabled={busy}
-            className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-neutral-stone/60 bg-white hover:bg-neutral-stone/10 text-neutral-charcoal text-sm font-medium shadow-2xs transition-colors disabled:opacity-60 cursor-pointer"
+            className="w-full flex items-center justify-center gap-3 py-3.5 px-4 rounded-xl border-2 border-brand-maroon/30 bg-gradient-to-r from-brand-50 to-white hover:from-brand-100 hover:to-brand-50 text-neutral-charcoal text-sm font-semibold shadow-sm transition-all disabled:opacity-60 cursor-pointer ring-1 ring-brand-maroon/10 hover:ring-brand-maroon/30"
           >
             {googleLoading ? (
               <Loader2 className="w-4 h-4 animate-spin text-brand-maroon" />
             ) : (
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -206,16 +220,19 @@ export const AuthModal: React.FC = () => {
               </svg>
             )}
             <span>Continue with Google</span>
+            <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-brand-maroon bg-brand-100 px-2 py-0.5 rounded-full border border-brand-200">
+              Recommended
+            </span>
           </button>
 
           {/* Divider */}
           <div className="my-5 flex items-center gap-3 text-xs text-neutral-charcoal/50">
             <span className="h-px flex-1 bg-neutral-stone/40" />
-            <span className="uppercase tracking-wider text-[10px] font-semibold">Or with email</span>
+            <span className="uppercase tracking-wider text-[10px] font-semibold">Or with phone / email</span>
             <span className="h-px flex-1 bg-neutral-stone/40" />
           </div>
 
-          {/* Email / Password Form */}
+          {/* Phone / Email + Password Form */}
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {mode === 'signup' && (
               <>
@@ -223,7 +240,7 @@ export const AuthModal: React.FC = () => {
                   <User className="w-4 h-4 text-neutral-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
-                    placeholder="Full Name"
+                    placeholder="Full Name *"
                     value={formData.name}
                     onChange={handleInputChange('name')}
                     required
@@ -235,26 +252,50 @@ export const AuthModal: React.FC = () => {
                   <Phone className="w-4 h-4 text-neutral-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="tel"
-                    placeholder="Mobile Number (Optional)"
+                    placeholder="Mobile Number (10-digit) *"
                     value={formData.phone}
                     onChange={handleInputChange('phone')}
+                    maxLength={10}
+                    required
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-stone/60 font-sans text-sm focus:outline-hidden focus:border-brand-maroon transition-colors"
+                  />
+                </div>
+
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-neutral-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="email"
+                    placeholder="Email Address (Optional)"
+                    value={formData.email}
+                    onChange={handleInputChange('email')}
                     className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-stone/60 font-sans text-sm focus:outline-hidden focus:border-brand-maroon transition-colors"
                   />
                 </div>
               </>
             )}
 
-            <div className="relative">
-              <Mail className="w-4 h-4 text-neutral-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="email"
-                placeholder="Email Address"
-                value={formData.email}
-                onChange={handleInputChange('email')}
-                required
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-stone/60 font-sans text-sm focus:outline-hidden focus:border-brand-maroon transition-colors"
-              />
-            </div>
+            {mode === 'login' && (
+              <div className="relative">
+                <Phone className="w-4 h-4 text-neutral-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Phone Number or Email"
+                  value={formData.phone || formData.email}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    // If it looks like a phone number, store in phone; otherwise email
+                    if (/^\d/.test(val.trim())) {
+                      setFormData((prev) => ({ ...prev, phone: val, email: '' }));
+                    } else {
+                      setFormData((prev) => ({ ...prev, email: val, phone: '' }));
+                    }
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  required
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-neutral-stone/60 font-sans text-sm focus:outline-hidden focus:border-brand-maroon transition-colors"
+                />
+              </div>
+            )}
 
             <div className="relative">
               <Lock className="w-4 h-4 text-neutral-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

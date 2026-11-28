@@ -16,7 +16,6 @@ import { QuickSelectModal } from '../components/products/QuickSelectModal';
 import { CartDrawer } from '../components/layout/CartDrawer';
 import { SearchModal } from '../components/layout/SearchModal';
 import { MobileDrawer } from '../components/layout/MobileDrawer';
-import { AuthModal } from '../components/auth/AuthModal';
 import { Product, Category } from '../types/product';
 import { PRODUCTS } from '../data/products';
 import { HeroSlide } from '../data/banners';
@@ -163,9 +162,6 @@ export const HomePage: React.FC = () => {
           onSelectCategory={handleSelectCategory}
         />
 
-        {/* Section 2: Trust Badges Strip (3 Pillars) */}
-        <WhyChooseUs />
-
         {/* Section 3: Sliding Carousel 1 — Feeding & Non-Feeding (Floats Left) */}
         <ProductSliderSection
           id="feeding-collection"
@@ -238,6 +234,9 @@ export const HomePage: React.FC = () => {
         {/* Section 7: Loved by our women (Customer Testimonials Carousel) */}
         <CustomerTestimonials />
 
+        {/* Trust Badges Strip (3 Pillars) — moved to bottom per UX architecture */}
+        <WhyChooseUs />
+
         {/* Section 8: The Sony Promise (Maroon Stats Banner & CTA) */}
         <BrandPromiseSection />
       </main>
@@ -279,7 +278,6 @@ export const HomePage: React.FC = () => {
         onClose={() => setSelectedProductForModal(null)}
       />
 
-      <AuthModal />
     </div>
   );
 };

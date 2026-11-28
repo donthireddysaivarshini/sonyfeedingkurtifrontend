@@ -1,30 +1,67 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { storeApi } from '../../services/api';
 
-const TICKER_ITEMS = [
-  { icon: '✨', text: 'Welcome to Sony Collections' },
-  { icon: '💜', text: 'Moms Love' },
-  { icon: '🚚', text: 'Free Shipping All Over India' },
-  { icon: '◆', text: 'Feeding & Non-Feeding • Handstock • Sarees • Kids Wear' },
-  { icon: '✨', text: 'Welcome to Sony Collections' },
-  { icon: '💜', text: 'Moms Love' },
-  { icon: '🚚', text: 'Free Shipping All Over India' },
-  { icon: '◆', text: 'Feeding & Non-Feeding • Handstock • Sarees • Kids Wear' },
-];
+interface AnnouncementItem {
+  icon: string;
+  text: string;
+  link_url?: string;
+}
 
 export const AnnouncementBar: React.FC = () => {
+  const [items, setItems] = useState<AnnouncementItem[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    storeApi.getHomeData().then((data) => {
+      if (!mounted) return;
+      setIsLoaded(true);
+      if (data && data.announcements && data.announcements.length > 0) {
+        setItems(data.announcements.map((a: any) => ({
+          icon: a.icon || '✨',
+          text: a.text,
+          link_url: a.link_url || '',
+        })));
+      } else {
+        setItems([]);
+      }
+    }).catch(() => {
+      if (mounted) setIsLoaded(true);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  if (isLoaded && items.length === 0) {
+    return null;
+  }
+
+  // Duplicate items for seamless marquee
+  const displayItems = items.length > 0 ? items : [
+    { icon: '✨', text: 'Welcome to Sony Collections' },
+    { icon: '💜', text: 'Moms Love' },
+    { icon: '🚚', text: 'Free Shipping All Over India' },
+  ];
+  const tickerItems = [...displayItems, ...displayItems];
+
   return (
     <aside aria-label="Announcement" className="border-b border-maroon-900/20 bg-maroon-800 py-1.5 text-cream-50 overflow-hidden select-none">
       <div className="group overflow-hidden">
         <div className="flex w-max items-center group-hover:[animation-play-state:paused] animate-marquee [animation-duration:20s]">
           {/* Track 1 (Visible) */}
           <div aria-hidden="false" className="flex shrink-0 items-center">
-            {TICKER_ITEMS.map((item, idx) => (
+            {tickerItems.map((item, idx) => (
               <span
                 key={`track1-${idx}`}
                 className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cream-100 flex items-center gap-2 whitespace-nowrap"
               >
                 <span>{item.icon}</span>
-                <span>{item.text}</span>
+                {item.link_url ? (
+                  <a href={item.link_url} className="hover:underline hover:text-white transition-colors">
+                    {item.text}
+                  </a>
+                ) : (
+                  <span>{item.text}</span>
+                )}
                 <span aria-hidden="true" className="mx-6 text-saffron-300 md:mx-10">
                   ✦
                 </span>
@@ -34,13 +71,19 @@ export const AnnouncementBar: React.FC = () => {
 
           {/* Track 2 (Duplicate for Seamless Infinite Marquee Loop) */}
           <div aria-hidden="true" className="flex shrink-0 items-center">
-            {TICKER_ITEMS.map((item, idx) => (
+            {tickerItems.map((item, idx) => (
               <span
                 key={`track2-${idx}`}
                 className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cream-100 flex items-center gap-2 whitespace-nowrap"
               >
                 <span>{item.icon}</span>
-                <span>{item.text}</span>
+                {item.link_url ? (
+                  <a href={item.link_url} className="hover:underline hover:text-white transition-colors">
+                    {item.text}
+                  </a>
+                ) : (
+                  <span>{item.text}</span>
+                )}
                 <span aria-hidden="true" className="mx-6 text-saffron-300 md:mx-10">
                   ✦
                 </span>

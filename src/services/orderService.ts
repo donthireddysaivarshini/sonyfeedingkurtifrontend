@@ -60,7 +60,9 @@ export const mapBackendOrder = (fetched: any): Order => ({
   paymentMethod: fetched.payment_method || 'razorpay',
   paymentStatus: (fetched.payment_status || 'completed').toLowerCase() as any,
   orderStatus: (fetched.order_status || 'placed').toLowerCase() as any,
-  isCancellable: fetched.is_cancellable ?? ['ordered', 'processing', 'placed'].includes((fetched.order_status || '').toLowerCase()),
+  trackingNumber: fetched.tracking_number || '',
+  carrierName: fetched.carrier_name || '',
+  isCancellable: fetched.is_cancellable ?? false,
 });
 
 export interface CouponValidationResponse {

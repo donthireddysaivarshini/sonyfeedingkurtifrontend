@@ -14,7 +14,6 @@ import {
   Edit2,
   ArrowRight,
   ShieldCheck,
-  Home,
   Save,
   LogIn,
   FileText,
@@ -32,16 +31,16 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SearchModal } from '../components/layout/SearchModal';
 import { MobileDrawer } from '../components/layout/MobileDrawer';
-import { AuthModal } from '../components/auth/AuthModal';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { authService } from '../services/authService';
 import { orderService } from '../services/orderService';
 import { Order, DeliveryAddress } from '../types/order';
 import { ALL_INDIAN_REGIONS } from '../data/regions';
 import { getImageUrl } from '../utils/imageUrl';
 
-type AccountTab = 'overview' | 'orders' | 'addresses' | 'profile';
+type AccountTab = 'orders' | 'addresses' | 'profile';
 
 const renderOrderStatusBadge = (status: string) => {
   const s = (status || '').toLowerCase();
@@ -89,15 +88,16 @@ export const AccountPage: React.FC = () => {
   const { tab: urlTab } = useParams<{ tab?: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated, authLoading, logout, updateUser, openAuthModal } = useAuth();
+  const { openCart } = useCart();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Active tab state
-  const validTabs: AccountTab[] = ['overview', 'orders', 'addresses', 'profile'];
+  // Active tab state (Default to Orders per store UX architecture)
+  const validTabs: AccountTab[] = ['orders', 'addresses', 'profile'];
   const initialTab: AccountTab = (urlTab && validTabs.includes(urlTab as AccountTab))
     ? (urlTab as AccountTab)
-    : 'overview';
+    : 'orders';
   const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
 
   // Sync tab with URL parameter
@@ -109,7 +109,7 @@ export const AccountPage: React.FC = () => {
 
   const handleTabChange = (newTab: AccountTab) => {
     setActiveTab(newTab);
-    if (newTab === 'overview') {
+    if (newTab === 'orders') {
       navigate('/account');
     } else {
       navigate(`/account/${newTab}`);
@@ -238,6 +238,13 @@ export const AccountPage: React.FC = () => {
   const [exchangeSubmitting, setExchangeSubmitting] = useState(false);
   const [exchangeError, setExchangeError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copiedAddressId, setCopiedAddressId] = useState<string | null>(null);
+
+  const handleCopyAddress = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedAddressId(id);
+    setTimeout(() => setCopiedAddressId(null), 3000);
+  };
 
   const loadAddresses = async () => {
     try {
@@ -450,13 +457,14 @@ export const AccountPage: React.FC = () => {
       <Header
         onOpenSearch={() => setIsSearchOpen(true)}
         onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+        onOpenCart={openCart}
       />
 
       {/* Breadcrumb Navigation */}
       <Breadcrumbs
         items={[
-          { label: 'My Account', path: activeTab === 'overview' ? undefined : '/account' },
-          ...(activeTab !== 'overview' ? [{ label: activeTab.charAt(0).toUpperCase() + activeTab.slice(1) }] : []),
+          { label: 'My Account', path: activeTab === 'orders' ? undefined : '/account' },
+          ...(activeTab !== 'orders' ? [{ label: activeTab.charAt(0).toUpperCase() + activeTab.slice(1) }] : []),
         ]}
       />
 
@@ -534,20 +542,6 @@ export const AccountPage: React.FC = () => {
               <div className="lg:col-span-1">
                 <nav className="bg-white rounded-2xl border border-neutral-stone/40 p-2 shadow-sm space-y-1">
                   <button
-                    onClick={() => handleTabChange('overview')}
-                    className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-sans font-medium transition-colors ${
-                      activeTab === 'overview'
-                        ? 'bg-brand-maroon text-white shadow-xs'
-                        : 'text-neutral-charcoal hover:bg-neutral-stone/15'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3">
-                      <Home className="w-4 h-4" />
-                      Overview
-                    </span>
-                  </button>
-
-                  <button
                     onClick={() => handleTabChange('orders')}
                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-sans font-medium transition-colors ${
                       activeTab === 'orders'
@@ -611,133 +605,7 @@ export const AccountPage: React.FC = () => {
 
               {/* Main Tab Content (Right 3 cols) */}
               <div className="lg:col-span-3">
-                {/* 1. OVERVIEW TAB */}
-                {activeTab === 'overview' && (
-                  <div className="space-y-6">
-                    {/* Recent Order Preview */}
-                    <div className="bg-white rounded-2xl border border-neutral-stone/40 p-6 shadow-sm">
-                      <div className="flex items-center justify-between pb-4 border-b border-neutral-stone/30 mb-4">
-                        <h2 className="font-serif font-bold text-lg text-neutral-charcoal">
-                          Latest Order
-                        </h2>
-                        {orders.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => handleTabChange('orders')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-brand-maroon/30 bg-brand-maroon/5 hover:bg-brand-maroon text-brand-maroon hover:text-white transition-all text-xs font-semibold cursor-pointer shadow-2xs group"
-                          >
-                            <span>View all {orders.length} orders</span>
-                            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                          </button>
-                        )}
-                      </div>
-
-                      {orders.length === 0 ? (
-                        <div className="text-center py-8">
-                          <div className="w-12 h-12 rounded-full bg-neutral-stone/20 text-neutral-charcoal/50 flex items-center justify-center mx-auto mb-3">
-                            <Package className="w-6 h-6" />
-                          </div>
-                          <p className="text-sm font-sans font-medium text-neutral-charcoal mb-1">
-                            You have not placed any orders yet
-                          </p>
-                          <p className="text-xs font-sans text-neutral-charcoal/60 mb-4">
-                            Explore our curated feeding friendly and ethnic festive collections.
-                          </p>
-                          <Link
-                            to="/shop"
-                            className="inline-flex items-center gap-2 bg-brand-maroon text-white font-sans text-xs font-medium py-2 px-4 rounded-xl hover:bg-brand-maroon/90 transition-all"
-                          >
-                            Explore Collections
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
-                        </div>
-                      ) : (
-                        <div className="space-y-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-xl bg-ivory border border-neutral-stone/40">
-                            <div>
-                              <span className="text-xs font-sans text-neutral-charcoal/60 block">Order Number</span>
-                              <span className="font-mono font-bold text-brand-maroon text-sm">{orders[0].orderNumber}</span>
-                            </div>
-                            <div>
-                              <span className="text-xs font-sans text-neutral-charcoal/60 block">Order Date</span>
-                              <span className="font-sans text-xs font-medium text-neutral-charcoal">{orders[0].date}</span>
-                            </div>
-                            <div>
-                              <span className="text-xs font-sans text-neutral-charcoal/60 block">Total Amount</span>
-                              <span className="font-sans font-bold text-sm text-neutral-charcoal">₹{orders[0].total.toLocaleString('en-IN')}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {orders[0].paymentStatus === 'refunded' && (
-                                <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
-                                  Refunded
-                                </span>
-                              )}
-                              {(orders[0].isCancellable ?? ['ordered', 'processing', 'placed'].includes((orders[0].orderStatus || '').toLowerCase())) && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOrderToCancel(orders[0]);
-                                    setCancelOrderErrorMsg(null);
-                                  }}
-                                  className="inline-flex items-center gap-1 text-[11px] font-sans font-medium px-2.5 py-1 rounded-lg border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 transition-colors cursor-pointer shadow-2xs"
-                                  title="Cancel order before shipment"
-                                >
-                                  <XCircle className="w-3 h-3" />
-                                  <span>Cancel</span>
-                                </button>
-                              )}
-                              <button
-                                onClick={() => handleDownloadInvoice(orders[0].orderNumber)}
-                                disabled={downloadingInvoiceNumber === orders[0].orderNumber}
-                                className="inline-flex items-center gap-1 text-[11px] font-sans font-medium px-2.5 py-1 rounded-lg border border-brand-maroon/30 bg-white hover:bg-brand-maroon/5 text-brand-maroon transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
-                                title="Download official Order Invoice PDF"
-                              >
-                                {downloadingInvoiceNumber === orders[0].orderNumber ? (
-                                  <>
-                                    <Loader2 className="w-3 h-3 animate-spin" />
-                                    <span>Downloading...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <FileText className="w-3 h-3" />
-                                    <span>Invoice PDF</span>
-                                  </>
-                                )}
-                              </button>
-                              {renderOrderStatusBadge(orders[0].orderStatus)}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-3 overflow-x-auto pb-2">
-                            {orders[0].items.map((item) => (
-                              <Link
-                                to={item.productSlug ? `/product/${item.productSlug}` : '/shop'}
-                                key={item.id}
-                                className="flex items-center gap-3 shrink-0 p-2 rounded-xl bg-white border border-neutral-stone/30 hover:border-brand-maroon/50 transition-colors group"
-                              >
-                                <img
-                                  src={getImageUrl(item.productImage)}
-                                  alt={item.productTitle}
-                                  className="w-14 h-16 object-cover rounded-lg bg-neutral-stone/10 group-hover:opacity-90 transition-opacity"
-                                  onError={(e) => {
-                                    (e.target as HTMLImageElement).src = '/images/placeholder.jpg';
-                                  }}
-                                />
-                                <div className="text-xs font-sans pr-2">
-                                  <p className="font-medium text-neutral-charcoal max-w-[140px] truncate group-hover:text-brand-maroon transition-colors">{item.productTitle}</p>
-                                  <p className="text-neutral-charcoal/60">Qty: {item.quantity} • {item.selectedSize}</p>
-                                  <p className="font-bold text-brand-maroon">₹{(item.price * item.quantity).toLocaleString('en-IN')}</p>
-                                </div>
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* 2. ORDERS TAB */}
+                {/* 1. ORDERS TAB */}
                 {activeTab === 'orders' && (
                   <div className="space-y-6">
                     <div className="bg-white rounded-2xl border border-neutral-stone/40 p-6 shadow-sm">
@@ -783,42 +651,100 @@ export const AccountPage: React.FC = () => {
                           {paginatedOrders.map((ord) => (
                             <div
                               key={ord.id}
-                              className="rounded-2xl border border-neutral-stone/40 overflow-hidden shadow-2xs"
+                              className="rounded-2xl border border-stone-200/90 bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow mb-6"
                             >
                               {/* Order Card Header */}
-                              <div className="bg-neutral-stone/15 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-stone/30">
-                                <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs font-sans">
+                              <div className="bg-stone-50/90 p-4 sm:p-5 border-b border-stone-200/80">
+                                <div className="flex items-center justify-between gap-3">
                                   <div>
-                                    <span className="text-neutral-charcoal/60 block uppercase">Order ID</span>
-                                    <span className="font-mono font-bold text-brand-maroon text-sm">{ord.orderNumber}</span>
+                                    <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">
+                                      Order ID
+                                    </span>
+                                    <span className="font-mono font-bold text-brand-maroon text-sm sm:text-base">
+                                      {ord.orderNumber}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center gap-2">
+                                    {ord.paymentStatus === 'refunded' && (
+                                      <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
+                                        Refunded
+                                      </span>
+                                    )}
+                                    {renderOrderStatusBadge(ord.orderStatus)}
+                                  </div>
+                                </div>
+
+                                <div className="mt-3 pt-2.5 border-t border-stone-200/60 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-600 font-sans">
+                                  <div>
+                                    <span className="text-stone-400">Placed on:</span>{' '}
+                                    <strong className="text-stone-800 font-medium">{ord.date}</strong>
                                   </div>
                                   <div>
-                                    <span className="text-neutral-charcoal/60 block uppercase">Placed On</span>
-                                    <span className="font-medium text-neutral-charcoal">{ord.date}</span>
-                                  </div>
-                                  <div>
-                                    <span className="text-neutral-charcoal/60 block uppercase">Payment Mode</span>
-                                    <span className="font-medium text-neutral-charcoal capitalize">
+                                    <span className="text-stone-400">Payment:</span>{' '}
+                                    <span className="text-stone-800 font-medium capitalize">
                                       {ord.paymentMethod === 'razorpay' ? 'Online (Razorpay)' : 'Prepaid Online'}
                                     </span>
                                   </div>
                                   {ord.coupon_code && (
                                     <div>
-                                      <span className="text-neutral-charcoal/60 block uppercase">Code Applied</span>
-                                      <span className="font-mono font-bold text-emerald-800 text-xs">{ord.coupon_code}</span>
+                                      <span className="text-stone-400">Coupon:</span>{' '}
+                                      <span className="font-mono font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 text-[11px]">
+                                        {ord.coupon_code}
+                                      </span>
                                     </div>
                                   )}
                                 </div>
-
-                                <div className="flex items-center gap-2">
-                                  {ord.paymentStatus === 'refunded' && (
-                                    <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
-                                      Refunded
-                                    </span>
-                                  )}
-                                  {renderOrderStatusBadge(ord.orderStatus)}
-                                </div>
                               </div>
+
+                              {/* Shipment Logistics & Live Tracking Card */}
+                              {(ord.trackingNumber || ord.carrierName || ['shipped', 'dispatched', 'delivered'].includes((ord.orderStatus || '').toLowerCase())) && (
+                                <div className="bg-blue-50/70 border-b border-blue-100 p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 text-xs font-sans">
+                                  <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
+                                      <Truck className="w-4 h-4 text-blue-700" />
+                                    </div>
+                                    <div>
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="font-semibold text-blue-950">
+                                          Carrier: {ord.carrierName || 'Express Courier'}
+                                        </span>
+                                        {ord.trackingNumber && (
+                                          <span className="font-mono bg-white px-2 py-0.5 rounded border border-blue-200 text-blue-900 font-bold">
+                                            AWB: {ord.trackingNumber}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <p className="text-[11px] text-blue-800/80 mt-0.5">
+                                        Dispatched via tracked express courier partner
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2">
+                                    {ord.trackingNumber && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCopyCode(ord.trackingNumber!)}
+                                        className="inline-flex items-center gap-1 text-[11px] font-semibold bg-white text-blue-900 px-2.5 py-1 rounded-lg border border-blue-200 hover:bg-blue-50 transition-colors shadow-2xs cursor-pointer"
+                                        title="Copy AWB Tracking Number"
+                                      >
+                                        {copiedCode === ord.trackingNumber ? (
+                                          <>
+                                            <Check className="w-3 h-3 text-emerald-600" />
+                                            <span>Copied</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Copy className="w-3 h-3" />
+                                            <span>Copy AWB</span>
+                                          </>
+                                        )}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
 
                               {/* Order Card Items */}
                               <div className="p-4 sm:p-5 divide-y divide-neutral-stone/30">
@@ -891,34 +817,113 @@ export const AccountPage: React.FC = () => {
                                                 )}
                                               </div>
 
-                                              {itemExchange.status === 'Approved' && itemExchange.exchange_code && (
-                                                <div className="p-2 bg-purple-50 border border-purple-200 rounded-lg space-y-1">
-                                                  <div className="flex items-center justify-between gap-2">
-                                                    <span className="text-[10px] text-purple-900 font-bold uppercase tracking-wider">Exchange Code:</span>
-                                                    <button
-                                                      type="button"
-                                                      onClick={() => handleCopyCode(itemExchange.exchange_code)}
-                                                      className="inline-flex items-center gap-1 text-[10px] text-brand-800 font-bold bg-white px-2 py-0.5 rounded border border-purple-200 hover:bg-purple-100 transition-colors cursor-pointer"
-                                                    >
-                                                      {copiedCode === itemExchange.exchange_code ? (
-                                                        <>
-                                                          <Check className="w-3 h-3 text-emerald-600" />
-                                                          <span>Copied!</span>
-                                                        </>
-                                                      ) : (
-                                                        <>
-                                                          <Copy className="w-3 h-3" />
-                                                          <span>Copy Code</span>
-                                                        </>
-                                                      )}
-                                                    </button>
-                                                  </div>
-                                                  <div className="font-mono font-bold text-brand-maroon text-xs tracking-wider">
-                                                    {itemExchange.exchange_code}
-                                                  </div>
-                                                  <p className="text-[10px] text-purple-800 leading-tight">
-                                                    Apply this in the <strong>Coupon Code</strong> box at checkout to redeem your exchange value.
-                                                  </p>
+                                              {itemExchange.status === 'Approved' && (
+                                                <div className="space-y-2 mt-2">
+                                                  {/* Exchange Code Voucher Card */}
+                                                  {itemExchange.exchange_code && (
+                                                    <div className="p-2.5 bg-purple-50 border border-purple-200 rounded-xl space-y-1">
+                                                      <div className="flex items-center justify-between gap-2">
+                                                        <span className="text-[10px] text-purple-900 font-bold uppercase tracking-wider">Exchange Voucher Code:</span>
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => handleCopyCode(itemExchange.exchange_code)}
+                                                          className="inline-flex items-center gap-1 text-[10px] text-brand-800 font-bold bg-white px-2 py-0.5 rounded border border-purple-200 hover:bg-purple-100 transition-colors cursor-pointer"
+                                                        >
+                                                          {copiedCode === itemExchange.exchange_code ? (
+                                                            <>
+                                                              <Check className="w-3 h-3 text-emerald-600" />
+                                                              <span>Copied!</span>
+                                                            </>
+                                                          ) : (
+                                                            <>
+                                                              <Copy className="w-3 h-3" />
+                                                              <span>Copy Code</span>
+                                                            </>
+                                                          )}
+                                                        </button>
+                                                      </div>
+                                                      <div className="font-mono font-bold text-brand-maroon text-sm tracking-wider">
+                                                        {itemExchange.exchange_code}
+                                                      </div>
+                                                      <p className="text-[10px] text-purple-800 leading-tight">
+                                                        Apply this in the <strong>Coupon Code</strong> box at checkout to redeem your replacement value.
+                                                      </p>
+                                                    </div>
+                                                  )}
+
+                                                  {/* Return Address & Customer Dispatch Instructions Card */}
+                                                  {itemExchange.return_full_address ? (
+                                                    <div className="p-3 bg-amber-50/80 border border-amber-200/80 rounded-xl space-y-2 text-xs font-sans">
+                                                      <div className="flex items-center justify-between gap-2">
+                                                        <div className="flex items-center gap-1.5 text-amber-900 font-bold text-[11px] uppercase tracking-wide">
+                                                          <MapPin className="w-3.5 h-3.5 text-amber-700" />
+                                                          <span>Exchange Return Destination</span>
+                                                        </div>
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => {
+                                                            const fullText = `Recipient: ${itemExchange.return_recipient_name || ''}\nPhone: ${itemExchange.return_contact_phone || ''}\nAddress:\n${itemExchange.return_full_address || ''}\nExchange Code: ${itemExchange.exchange_code || ''}`;
+                                                            handleCopyAddress(String(itemExchange.id), fullText);
+                                                          }}
+                                                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-900 bg-white px-2 py-0.5 rounded border border-amber-300 hover:bg-amber-100/50 transition-colors cursor-pointer shadow-2xs"
+                                                          title="Copy full return address for parcel label"
+                                                        >
+                                                          {copiedAddressId === String(itemExchange.id) ? (
+                                                            <>
+                                                              <Check className="w-3 h-3 text-emerald-600" />
+                                                              <span>Address Copied!</span>
+                                                            </>
+                                                          ) : (
+                                                            <>
+                                                              <Copy className="w-3 h-3 text-amber-800" />
+                                                              <span>Copy Address</span>
+                                                            </>
+                                                          )}
+                                                        </button>
+                                                      </div>
+
+                                                      {/* Mandatory Boutique Policy Instructions */}
+                                                      <p className="text-[11px] text-amber-950/90 leading-relaxed bg-white/70 p-2 rounded-lg border border-amber-200/60 font-medium">
+                                                        ⚠️ <strong>Important Dispatch Instructions:</strong> Your exchange request has been approved. Please arrange to send the product to the exchange address provided below. <strong>Pickup or collection from your address is not available.</strong> Please ensure the parcel is securely packed and include your exchange code <strong>({itemExchange.exchange_code})</strong> with the shipment.
+                                                      </p>
+
+                                                      {/* Address Details Block */}
+                                                      <div className="bg-white p-2.5 rounded-lg border border-amber-200/70 text-[11px] space-y-0.5 text-neutral-charcoal">
+                                                        {itemExchange.return_address_label && (
+                                                          <p className="font-bold text-brand-maroon text-xs mb-1">
+                                                            {itemExchange.return_address_label}
+                                                          </p>
+                                                        )}
+                                                        {itemExchange.return_recipient_name && (
+                                                          <p className="font-semibold text-neutral-charcoal">
+                                                            Recipient: <span className="font-bold">{itemExchange.return_recipient_name}</span>
+                                                          </p>
+                                                        )}
+                                                        <div className="whitespace-pre-line text-neutral-charcoal/85 leading-tight py-0.5 font-mono text-[10.5px]">
+                                                          {itemExchange.return_full_address}
+                                                        </div>
+                                                        {itemExchange.return_contact_phone && (
+                                                          <p className="text-neutral-charcoal/80 pt-0.5">
+                                                            Contact: <strong>+91 {itemExchange.return_contact_phone}</strong>
+                                                          </p>
+                                                        )}
+                                                        {itemExchange.return_additional_instructions && (
+                                                          <p className="text-[10px] text-amber-900 bg-amber-50 p-1.5 rounded border border-amber-200/60 mt-1 italic">
+                                                            Note: {itemExchange.return_additional_instructions}
+                                                          </p>
+                                                        )}
+                                                        {itemExchange.approved_at && (
+                                                          <p className="text-[9.5px] text-neutral-charcoal/50 pt-1">
+                                                            Approved on: {new Date(itemExchange.approved_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                          </p>
+                                                        )}
+                                                      </div>
+                                                    </div>
+                                                  ) : (
+                                                    <div className="p-2 bg-neutral-stone/15 rounded-lg text-[10px] text-neutral-charcoal/70">
+                                                      Destination address details being assigned by boutique team.
+                                                    </div>
+                                                  )}
                                                 </div>
                                               )}
                                             </div>
@@ -967,29 +972,18 @@ export const AccountPage: React.FC = () => {
                               </div>
 
                               {/* Order Card Footer */}
-                              <div className="bg-ivory/60 p-4 border-t border-neutral-stone/30 flex flex-wrap items-center justify-between gap-3 text-xs font-sans">
-                                <div className="text-neutral-charcoal/70">
-                                  Deliver to: <strong className="text-neutral-charcoal">{ord.shippingAddress.fullName}</strong> ({ord.shippingAddress.city}, {ord.shippingAddress.pincode})
+                              <div className="bg-stone-50/70 p-4 sm:p-5 border-t border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-sans">
+                                <div className="text-stone-600 flex items-center gap-1.5">
+                                  <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                                  <span>
+                                    Deliver to: <strong className="text-stone-800">{ord.shippingAddress.fullName}</strong> ({ord.shippingAddress.city}, {ord.shippingAddress.pincode})
+                                  </span>
                                 </div>
-                                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                                  {(ord.isCancellable ?? ['ordered', 'processing', 'placed'].includes((ord.orderStatus || '').toLowerCase())) && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOrderToCancel(ord);
-                                        setCancelOrderErrorMsg(null);
-                                      }}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 font-medium transition-colors cursor-pointer shadow-2xs"
-                                      title="Cancel this order prior to warehouse dispatch"
-                                    >
-                                      <XCircle className="w-3.5 h-3.5" />
-                                      <span>Cancel Order</span>
-                                    </button>
-                                  )}
+                                <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t border-stone-200/60 sm:border-t-0">
                                   <button
                                     onClick={() => handleDownloadInvoice(ord.orderNumber)}
                                     disabled={downloadingInvoiceNumber === ord.orderNumber}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-maroon/30 bg-white hover:bg-brand-maroon/5 text-brand-maroon font-medium transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-brand-maroon/30 bg-white hover:bg-brand-maroon/5 text-brand-maroon font-semibold transition-all disabled:opacity-50 cursor-pointer shadow-2xs hover:shadow-xs text-xs"
                                     title="Download official Order Invoice PDF"
                                   >
                                     {downloadingInvoiceNumber === ord.orderNumber ? (
@@ -1005,7 +999,7 @@ export const AccountPage: React.FC = () => {
                                     )}
                                   </button>
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-neutral-charcoal/70">Total:</span>
+                                    <span className="text-stone-500 font-medium">Total:</span>
                                     <span className="font-serif font-bold text-lg text-brand-maroon">
                                       ₹{ord.total.toLocaleString('en-IN')}
                                     </span>
@@ -1853,8 +1847,6 @@ export const AccountPage: React.FC = () => {
         onClose={() => setIsMobileMenuOpen(false)}
       />
 
-      {/* Authentication Modal */}
-      <AuthModal />
     </div>
   );
 };

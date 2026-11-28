@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
-import { CartDrawer } from '../components/layout/CartDrawer';
 import { SearchModal } from '../components/layout/SearchModal';
 import { MobileDrawer } from '../components/layout/MobileDrawer';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
@@ -1360,9 +1359,6 @@ export const ProductDetailPage: React.FC = () => {
         isOpen={Boolean(quickSelectProduct)}
         onClose={() => setQuickSelectProduct(null)}
       />
-
-      {/* Cart Drawer */}
-      <CartDrawer />
 
       {/* Size Guide Modal */}
       <SizeGuideModal

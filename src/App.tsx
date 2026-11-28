@@ -14,6 +14,8 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
 import { AccountPage } from './pages/AccountPage';
 import { ScrollToTop } from './components/common/ScrollToTop';
+import { CartDrawer } from './components/layout/CartDrawer';
+import { AuthModal } from './components/auth/AuthModal';
 
 export const App: React.FC = () => {
   return (
@@ -23,6 +25,8 @@ export const App: React.FC = () => {
           <CartProvider>
             <Router>
               <ScrollToTop />
+              <CartDrawer />
+              <AuthModal />
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/shop" element={<ShopPage />} />

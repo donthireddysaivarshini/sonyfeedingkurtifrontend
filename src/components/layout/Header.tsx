@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Search, ShoppingBag, Heart, Menu, ChevronDown, User, Sparkles } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -21,8 +21,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenMobileMenu,
   onOpenCart,
 }) => {
-  const navigate = useNavigate();
-  const { totalItemsCount } = useCart();
+  const { totalItemsCount, openCart } = useCart();
   const { wishlistCount } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   
@@ -40,7 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (onOpenCart) {
       onOpenCart();
     } else {
-      navigate('/cart');
+      openCart();
     }
   };
 

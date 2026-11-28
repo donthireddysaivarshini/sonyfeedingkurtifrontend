@@ -6,7 +6,7 @@
 
 import { CartItem } from './cart';
 
-export type PaymentMethod = 'razorpay' | 'cod';
+export type PaymentMethod = 'razorpay';
 
 export interface PaymentOption {
   id: PaymentMethod;
@@ -25,13 +25,7 @@ export const PAYMENT_METHODS: PaymentOption[] = [
     description: 'Pay instantly via UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, or NetBanking.',
     isAvailable: true,
   },
-  {
-    id: 'cod',
-    name: 'Cash on Delivery (COD)',
-    badge: 'Available',
-    description: 'Pay cash upon courier delivery at your doorstep.',
-    isAvailable: true,
-  },
+
 ];
 
 export interface DeliveryAddress {
@@ -64,7 +58,7 @@ export type PaymentStatus =
   | 'processing'
   | 'paid'
   | 'refunded'
-  | 'cod_pending'
+
   | 'failed';
 
 export interface OrderItem extends CartItem {
@@ -88,6 +82,8 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  trackingNumber?: string;
+  carrierName?: string;
   isCancellable?: boolean;
   notes?: string;
 }

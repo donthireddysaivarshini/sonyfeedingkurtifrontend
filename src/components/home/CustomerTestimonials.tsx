@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Star } from 'lucide-react';
+import { storeApi } from '../../services/api';
+import { getImageUrl } from '../../utils/imageUrl';
 
 interface TestimonialItem {
   id: string;
@@ -11,7 +13,7 @@ interface TestimonialItem {
   rating: number;
 }
 
-const TESTIMONIALS: TestimonialItem[] = [
+const FALLBACK_TESTIMONIALS: TestimonialItem[] = [
   {
     id: 'test-1',
     name: 'Priya Sundaram',
@@ -51,6 +53,39 @@ const TESTIMONIALS: TestimonialItem[] = [
 ];
 
 export const CustomerTestimonials: React.FC = () => {
+  const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    storeApi.getHomeData().then((data) => {
+      if (!mounted) return;
+      setIsLoaded(true);
+      if (data && data.testimonials && data.testimonials.length > 0) {
+        setTestimonials(data.testimonials.map((t: any) => ({
+          id: String(t.id),
+          name: t.customer_name || t.name,
+          city: t.city_state || t.customer_city || t.city || '',
+          garment: t.garment_purchased || t.product_name || t.garment || '',
+          quote: t.quote || t.review_text || '',
+          image: t.image_url ? getImageUrl(t.image_url) : (t.image ? getImageUrl(t.image) : (t.customer_image ? getImageUrl(t.customer_image) : '')),
+          rating: t.rating || 5,
+        })));
+      } else {
+        setTestimonials([]);
+      }
+    }).catch(() => {
+      if (mounted) setIsLoaded(true);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  if (isLoaded && testimonials.length === 0) {
+    return null;
+  }
+
+  const activeTestimonials = testimonials.length > 0 ? testimonials : FALLBACK_TESTIMONIALS;
+
   return (
     <section className="relative overflow-hidden bg-cream-50 py-16 sm:py-20 md:py-24 border-b border-stone-200/80">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
@@ -62,7 +97,7 @@ export const CustomerTestimonials: React.FC = () => {
             Loved by <em className="italic text-maroon-600 font-serif font-normal">our women</em>
           </h2>
           <p className="mt-3 text-sm md:text-base text-stone-600">
-            Customer feedback & styling stories from across India (Demonstration Reviews)
+            Real customer feedback & styling stories from across India
           </p>
         </div>
       </div>
@@ -84,28 +119,37 @@ export const CustomerTestimonials: React.FC = () => {
         <div className="group flex w-max gap-4 sm:gap-6 hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
           {/* Primary Set */}
           <div className="animate-marquee flex shrink-0 items-stretch gap-4 sm:gap-6 group-hover:[animation-play-state:paused]">
-            {TESTIMONIALS.map((item) => (
+            {activeTestimonials.map((item) => (
               <figure
                 key={item.id}
                 className="relative flex shrink-0 flex-col justify-between overflow-hidden rounded-3xl border border-cream-200 bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-maroon-900/10 sm:p-6 w-[320px] sm:w-[460px] md:w-[520px]"
               >
                 <div className="flex h-full flex-col gap-4 sm:flex-row sm:items-stretch sm:gap-5">
                   {/* Photo Thumbnail */}
-                  <div className="h-24 w-24 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-2xl border border-stone-200 bg-cream-100">
-                    <img
-                      alt={item.name}
-                      src={item.image}
-                      className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                      loading="lazy"
-                    />
-                  </div>
+                  {item.image ? (
+                    <div className="h-24 w-24 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-2xl border border-stone-200 bg-cream-100">
+                      <img
+                        alt={item.name}
+                        src={item.image}
+                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-24 w-24 sm:h-32 sm:w-32 shrink-0 rounded-2xl border border-stone-200 bg-brand-50 flex items-center justify-center text-brand-800 font-bold text-2xl font-serif">
+                      {item.name ? item.name.charAt(0) : 'S'}
+                    </div>
+                  )}
 
                   {/* Quote Content */}
                   <div className="flex flex-1 flex-col justify-between">
                     <div>
                       {/* Rating Stars */}
                       <div className="flex items-center gap-1 text-saffron-500 mb-2">
-                        {[...Array(item.rating)].map((_, i) => (
+                        {[...Array(item.rating || 5)].map((_, i) => (
                           <Star key={i} className="h-3.5 w-3.5 fill-saffron-500 text-saffron-500" />
                         ))}
                       </div>
@@ -120,14 +164,18 @@ export const CustomerTestimonials: React.FC = () => {
                         <h4 className="text-xs sm:text-sm font-bold text-stone-900">
                           {item.name}
                         </h4>
-                        <p className="text-[11px] text-stone-500">
-                          {item.city}
-                        </p>
+                        {item.city && (
+                          <p className="text-[11px] text-stone-500">
+                            {item.city}
+                          </p>
+                        )}
                       </div>
 
-                      <span className="text-[10px] font-semibold text-maroon-800 bg-cream-100 px-2.5 py-1 rounded-full border border-cream-200 truncate max-w-[150px]">
-                        {item.garment}
-                      </span>
+                      {item.garment && (
+                        <span className="text-[10px] font-semibold text-maroon-800 bg-cream-100 px-2.5 py-1 rounded-full border border-cream-200 truncate max-w-[150px]">
+                          {item.garment}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -136,29 +184,38 @@ export const CustomerTestimonials: React.FC = () => {
           </div>
 
           {/* Duplicate Set for Seamless Marquee Loop */}
-          <div
-            aria-hidden="true"
-            className="animate-marquee flex shrink-0 items-stretch gap-4 sm:gap-6 group-hover:[animation-play-state:paused]"
-          >
-            {TESTIMONIALS.map((item) => (
+          <div aria-hidden="true" className="animate-marquee flex shrink-0 items-stretch gap-4 sm:gap-6 group-hover:[animation-play-state:paused]">
+            {activeTestimonials.map((item, idx) => (
               <figure
-                key={`${item.id}-loop`}
+                key={`dup-${item.id}-${idx}`}
                 className="relative flex shrink-0 flex-col justify-between overflow-hidden rounded-3xl border border-cream-200 bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-maroon-900/10 sm:p-6 w-[320px] sm:w-[460px] md:w-[520px]"
               >
                 <div className="flex h-full flex-col gap-4 sm:flex-row sm:items-stretch sm:gap-5">
-                  <div className="h-24 w-24 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-2xl border border-stone-200 bg-cream-100">
-                    <img
-                      alt={item.name}
-                      src={item.image}
-                      className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                      loading="lazy"
-                    />
-                  </div>
+                  {/* Photo Thumbnail */}
+                  {item.image ? (
+                    <div className="h-24 w-24 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-2xl border border-stone-200 bg-cream-100">
+                      <img
+                        alt={item.name}
+                        src={item.image}
+                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-24 w-24 sm:h-32 sm:w-32 shrink-0 rounded-2xl border border-stone-200 bg-brand-50 flex items-center justify-center text-brand-800 font-bold text-2xl font-serif">
+                      {item.name ? item.name.charAt(0) : 'S'}
+                    </div>
+                  )}
 
+                  {/* Quote Content */}
                   <div className="flex flex-1 flex-col justify-between">
                     <div>
+                      {/* Rating Stars */}
                       <div className="flex items-center gap-1 text-saffron-500 mb-2">
-                        {[...Array(item.rating)].map((_, i) => (
+                        {[...Array(item.rating || 5)].map((_, i) => (
                           <Star key={i} className="h-3.5 w-3.5 fill-saffron-500 text-saffron-500" />
                         ))}
                       </div>
@@ -173,21 +230,24 @@ export const CustomerTestimonials: React.FC = () => {
                         <h4 className="text-xs sm:text-sm font-bold text-stone-900">
                           {item.name}
                         </h4>
-                        <p className="text-[11px] text-stone-500">
-                          {item.city}
-                        </p>
+                        {item.city && (
+                          <p className="text-[11px] text-stone-500">
+                            {item.city}
+                          </p>
+                        )}
                       </div>
 
-                      <span className="text-[10px] font-semibold text-maroon-800 bg-cream-100 px-2.5 py-1 rounded-full border border-cream-200 truncate max-w-[150px]">
-                        {item.garment}
-                      </span>
+                      {item.garment && (
+                        <span className="text-[10px] font-semibold text-maroon-800 bg-cream-100 px-2.5 py-1 rounded-full border border-cream-200 truncate max-w-[150px]">
+                          {item.garment}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
               </figure>
             ))}
           </div>
-
         </div>
       </div>
     </section>

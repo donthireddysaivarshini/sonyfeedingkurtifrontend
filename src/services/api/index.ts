@@ -348,6 +348,24 @@ export const storeApi = {
   async getHomeData(): Promise<{
     heroSlides: HeroSlide[];
     categories: Category[];
+    announcements?: Array<{
+      id: number;
+      text: string;
+      icon?: string;
+      link_url?: string;
+      display_order?: number;
+    }>;
+    testimonials?: Array<{
+      id: number | string;
+      customer_name: string;
+      city_state?: string;
+      garment_purchased?: string;
+      quote: string;
+      rating?: number;
+      image_url?: string;
+      image?: string;
+      display_order?: number;
+    }>;
     sectionsMeta?: Record<
       string,
       {
@@ -401,6 +419,8 @@ export const storeApi = {
         return {
           heroSlides,
           categories,
+          announcements: Array.isArray(d.announcements) ? d.announcements : [],
+          testimonials: Array.isArray(d.testimonials) ? d.testimonials : [],
           sectionsMeta: d.sections_meta || {},
           sections: {
             feedingCollection: Array.isArray(rawSec.feeding_collection)

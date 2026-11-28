@@ -17,7 +17,6 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SearchModal } from '../components/layout/SearchModal';
 import { MobileDrawer } from '../components/layout/MobileDrawer';
-import { AuthModal } from '../components/auth/AuthModal';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { EditVariantModal } from '../components/cart/EditVariantModal';
 import { useCart } from '../context/CartContext';
@@ -381,8 +380,6 @@ export const CartPage: React.FC = () => {
         onOpenCart={() => {}}
       />
 
-      {/* Auth Modal */}
-      <AuthModal />
 
       {/* Edit Variant Modal */}
       <EditVariantModal

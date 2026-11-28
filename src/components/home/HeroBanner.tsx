@@ -43,7 +43,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ slides: propSlides }) =>
                 <img
                   src={getImageUrl(slide.desktopImage)}
                   alt={slide.title}
-                  className="w-full h-[260px] sm:h-[420px] md:h-[480px] lg:h-[520px] object-contain mx-auto transition-opacity duration-500"
+                  className="w-full aspect-[2/1] sm:aspect-auto sm:h-[420px] md:h-[480px] lg:h-[520px] object-contain mx-auto transition-opacity duration-500"
                 />
               </picture>
             </div>
@@ -53,7 +53,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ slides: propSlides }) =>
               <img
                 src={getImageUrl(slide.desktopImage)}
                 alt={slide.title}
-                className="w-full h-[280px] sm:h-[440px] md:h-[500px] lg:h-[540px] object-cover object-[50%_20%] transition-opacity duration-500"
+                className="w-full aspect-[2/1] sm:aspect-auto sm:h-[440px] md:h-[500px] lg:h-[540px] object-cover object-[50%_20%] transition-opacity duration-500"
               />
             </picture>
           )}
