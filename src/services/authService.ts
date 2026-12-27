@@ -172,7 +172,7 @@ export const authService = {
    * Set address as default
    */
   async setDefaultAddress(id: string): Promise<void> {
-    await apiClient.post(`/auth/addresses/${id}/set_default/`);
+    await apiClient.post(`/auth/addresses/${id}/set-default/`);
   },
 
   /**
