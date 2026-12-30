@@ -60,24 +60,24 @@ export const ProductSliderSection: React.FC<ProductSliderSectionProps> = ({
             >
               <img
                 alt={product.title}
-                src={getImageUrl(product.images[0])}
+                src={getImageUrl(product.displayImage || product.images[0])}
                 className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 loading="lazy"
               />
             </Link>
 
             {/* Top-Left Badges */}
-            <div className="pointer-events-none absolute left-2 top-2 z-10 flex flex-col gap-1 items-start">
+            <div className="pointer-events-none absolute left-2 top-2 right-10 z-10 flex flex-col gap-1 items-start">
               {badgeLabel ? (
-                <span className="rounded-xs bg-brand-800 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
+                <span className="max-w-full truncate rounded-xs bg-brand-800 px-1.5 py-0.5 text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
                   {badgeLabel}
                 </span>
               ) : product.badge ? (
-                <span className="rounded-xs bg-brand-800 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
+                <span className="max-w-full truncate rounded-xs bg-brand-800 px-1.5 py-0.5 text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
                   {product.badge}
                 </span>
               ) : product.feedingConfig === 'both' || product.feedingConfig === 'feeding-only' ? (
-                <span className="rounded-xs bg-emerald-800 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
+                <span className="max-w-full truncate rounded-xs bg-emerald-800 px-1.5 py-0.5 text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
                   Feeding
                 </span>
               ) : null}
@@ -87,15 +87,6 @@ export const ProductSliderSection: React.FC<ProductSliderSectionProps> = ({
                   -{discountPercent}%
                 </span>
               )}
-            </div>
-
-            {/* Dynamic Customer Rating Overlay */}
-            <div className="pointer-events-none absolute left-2 bottom-2 z-10 sm:group-hover:opacity-0 transition-opacity">
-              <RatingBadge
-                rating={product.rating}
-                reviewCount={product.reviewCount}
-                variant="overlay"
-              />
             </div>
 
             {/* Top-Right Wishlist Heart Button */}
@@ -149,6 +140,15 @@ export const ProductSliderSection: React.FC<ProductSliderSectionProps> = ({
                 discountPercentage={product.discountPercentage}
                 size="sm"
                 showDecimals
+              />
+            </div>
+
+            {/* Rating cleanly positioned below price */}
+            <div className="mt-1">
+              <RatingBadge
+                rating={product.rating}
+                reviewCount={product.reviewCount}
+                variant="card"
               />
             </div>
 

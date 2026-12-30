@@ -57,7 +57,7 @@ export const VALUE_PROPOSITIONS: ValueProp[] = [
 
 export const ANNOUNCEMENT_MESSAGES = [
   'Welcome to Sony Collections • Thoughtfully Designed Ethnic & Festive Wear',
-  'Concealed Feeding & Regular Ethnic Options Available on Selected Styles',
+  'Concealed Feeding & Non-Feeding Ethnic Options Available on Selected Styles',
   'Explore Our Curated Collections of Frocks, Sarees, Sets & Kurtis',
   'Pan-India Delivery Service • Standard Courier Shipping'
 ];

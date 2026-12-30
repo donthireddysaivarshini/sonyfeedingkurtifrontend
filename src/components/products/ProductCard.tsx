@@ -23,7 +23,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [selectedColor, setSelectedColor] = useState<ProductColor>(product.availableColors[0]);
 
   const isFavorited = isInWishlist(product.id, product.slug);
-  const currentImage = product.images[0];
+  const currentImage = product.displayImage || product.images[0];
 
   const handleDetailsClick = () => {
     if (onViewDetails) {
@@ -53,7 +53,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         />
 
         {/* Top Badges (GSS Styled Pills) */}
-        <div className="absolute top-2 left-2 flex flex-col gap-1 items-start z-10 pointer-events-none">
+        <div className="absolute top-2 left-2 right-10 flex flex-col gap-1 items-start z-10 pointer-events-none">
           {product.badge && (
             <span
               className={`rounded-xs px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-xs ${
@@ -91,31 +91,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Feeding Feature Badge */}
         {product.feedingConfig === 'both' && (
-          <div className="absolute bottom-2 left-2 z-10 pointer-events-none sm:group-hover:opacity-0 transition-opacity">
-            <span className="inline-flex items-center gap-1 bg-white/95 backdrop-blur-xs text-brand-800 text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs border border-brand-200">
-              <Sparkles className="w-2.5 h-2.5 text-brand-600" />
-              <span>Feeding & Non-Feeding</span>
+          <div className="absolute bottom-2 left-2 right-2 z-10 pointer-events-none sm:group-hover:opacity-0 transition-opacity">
+            <span className="inline-flex max-w-full items-center gap-1 bg-white/95 backdrop-blur-xs text-brand-800 text-[9.5px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs border border-brand-200 truncate">
+              <Sparkles className="w-2.5 h-2.5 text-brand-600 shrink-0" />
+              <span className="truncate">Feeding & Non-Feeding</span>
             </span>
           </div>
         )}
 
         {product.feedingConfig === 'feeding-only' && (
-          <div className="absolute bottom-2 left-2 z-10 pointer-events-none sm:group-hover:opacity-0 transition-opacity">
-            <span className="inline-flex items-center gap-1 bg-emerald-800 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs">
-              <Sparkles className="w-2.5 h-2.5 text-emerald-200" />
-              <span>Feeding Friendly</span>
+          <div className="absolute bottom-2 left-2 right-2 z-10 pointer-events-none sm:group-hover:opacity-0 transition-opacity">
+            <span className="inline-flex max-w-full items-center gap-1 bg-emerald-800 text-white text-[9.5px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-2xs truncate">
+              <Sparkles className="w-2.5 h-2.5 text-emerald-200 shrink-0" />
+              <span className="truncate">Feeding Friendly</span>
             </span>
           </div>
         )}
-
-        {/* Dynamic Customer Rating Badge */}
-        <div className="pointer-events-none absolute bottom-2 right-2 z-10 sm:group-hover:opacity-0 transition-opacity">
-          <RatingBadge
-            rating={product.rating}
-            reviewCount={product.reviewCount}
-            variant="overlay"
-          />
-        </div>
 
         {/* Desktop Quick Add Button Overlay */}
         <div className="absolute inset-x-2 bottom-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hidden sm:block">
@@ -136,13 +127,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between">
         <div>
           {/* Category Tag */}
-          <div className="flex items-center justify-between text-[11px] text-stone-500 mb-1">
-            <span className="uppercase tracking-wider font-semibold text-brand-800">
+          <div className="flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px] text-stone-500 mb-1">
+            <span className="uppercase tracking-wider font-semibold text-brand-800 truncate min-w-0">
               {product.categoryName}
             </span>
-            <span className="text-[10px] text-ink-secondary bg-brand-50 px-1.5 py-0.5 rounded border border-brand-100">
-              {product.fabric}
-            </span>
+            {product.fabric && (
+              <span className="text-[9.5px] sm:text-[10px] text-ink-secondary bg-brand-50 px-1.5 py-0.5 rounded border border-brand-100 truncate max-w-[46%] shrink-0">
+                {product.fabric}
+              </span>
+            )}
           </div>
 
           {/* Product Title */}
@@ -162,6 +155,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               discountPercentage={product.discountPercentage}
               size="sm"
               showDecimals
+            />
+          </div>
+
+          {/* Rating cleanly positioned below price */}
+          <div className="mt-1">
+            <RatingBadge
+              rating={product.rating}
+              reviewCount={product.reviewCount}
+              variant="card"
             />
           </div>
         </div>

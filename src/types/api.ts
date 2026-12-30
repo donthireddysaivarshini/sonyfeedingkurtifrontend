@@ -31,6 +31,7 @@ export interface DjangoProductResponse {
   description: string;
   fabric: string;
   care_instructions: string;
+  display_image_url?: string | null;
   size_guide_image_url?: string | null;
   size_guide_text?: string | null;
   feeding_config?: 'both' | 'feeding-only' | 'none';

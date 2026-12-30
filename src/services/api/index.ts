@@ -101,6 +101,7 @@ export function mapDjangoProduct(dto: DjangoProductResponse): Product {
     discountPercentage,
     rating: dto.rating,
     reviewCount: dto.review_count,
+    displayImage: dto.display_image_url ? getImageUrl(dto.display_image_url) : null,
     images: galleryImages.map((g) => g.url),
     galleryImages,
     feedingConfig,

@@ -79,6 +79,7 @@ export interface Product {
   badge?: 'Bestseller' | 'New Arrival' | 'Trending' | 'Festive Special' | 'Feeding Essential' | null;
   
   // High quality photography
+  displayImage?: string | null;
   images: string[];
   galleryImages?: ProductGalleryImage[];
   

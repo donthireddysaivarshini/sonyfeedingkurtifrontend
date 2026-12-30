@@ -4,7 +4,7 @@ import { Star } from 'lucide-react';
 interface RatingBadgeProps {
   rating?: number;
   reviewCount?: number;
-  variant?: 'inline' | 'overlay';
+  variant?: 'inline' | 'overlay' | 'card';
   onClick?: () => void;
 }
 
@@ -18,6 +18,18 @@ export const RatingBadge: React.FC<RatingBadgeProps> = ({
   if (!rating || rating <= 0) return null;
 
   const formattedRating = Number(rating).toFixed(1);
+
+  if (variant === 'card') {
+    return (
+      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-700">
+        <Star className="h-3 w-3 fill-amber-400 text-amber-400 shrink-0" />
+        <span className="text-stone-900 font-bold">{formattedRating}</span>
+        {typeof reviewCount === 'number' && reviewCount > 0 && (
+          <span className="text-stone-400 font-normal">({reviewCount})</span>
+        )}
+      </div>
+    );
+  }
 
   if (variant === 'overlay') {
     return (

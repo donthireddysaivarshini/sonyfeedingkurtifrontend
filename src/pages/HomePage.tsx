@@ -169,7 +169,11 @@ export const HomePage: React.FC = () => {
           viewAllLink={liveHomeData?.sectionsMeta?.['feeding-collection']?.view_all_link || '/shop?section=feeding-collection'}
           products={feedingCollectionProducts}
           onQuickSelect={handleQuickSelect}
-          badgeLabel={liveHomeData?.sectionsMeta?.['feeding-collection']?.badge_label || 'Feeding & Regular'}
+          badgeLabel={
+            liveHomeData?.sectionsMeta?.['feeding-collection']?.badge_label === 'Feeding & Regular'
+              ? 'Feeding & Non-Feeding'
+              : liveHomeData?.sectionsMeta?.['feeding-collection']?.badge_label || 'Feeding & Non-Feeding'
+          }
           direction="left"
         />
 

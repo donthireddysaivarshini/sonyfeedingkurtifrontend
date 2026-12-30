@@ -175,7 +175,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-ivory-100 border border-transparent hover:border-ivory-300 transition-all cursor-pointer group"
                 >
                   <img
-                    src={getImageUrl(product.images[0])}
+                    src={getImageUrl(product.displayImage || product.images[0])}
                     alt={product.title}
                     className="w-14 h-18 object-cover rounded-lg border border-ivory-300 shrink-0"
                   />
