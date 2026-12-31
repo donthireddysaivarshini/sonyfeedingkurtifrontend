@@ -1,7 +1,5 @@
-import { CATEGORIES } from '../../data/categories';
-import { PRODUCTS } from '../../data/products';
-import { HERO_SLIDES, HeroSlide } from '../../data/banners';
-import { CUSTOMER_REVIEWS, CustomerReview } from '../../data/reviews';
+import { HeroSlide } from '../../data/banners';
+import { CustomerReview } from '../../data/reviews';
 import { Product, Category, ClothingType, ProductColor, ProductSize, ProductVariant, ProductGalleryImage, FeedingConfiguration, ProductReview } from '../../types/product';
 import { DjangoProductResponse } from '../../types/api';
 import { apiClient } from '../apiClient';
@@ -179,9 +177,9 @@ export const storeApi = {
         }));
       }
     } catch (e) {
-      console.warn('Failed to fetch categories from backend, using local fallback:', e);
+      console.warn('Failed to fetch categories from backend:', e);
     }
-    return [...CATEGORIES];
+    return [];
   },
 
   async getCategoryBySlug(slug: string): Promise<Category | null> {
@@ -200,10 +198,9 @@ export const storeApi = {
         };
       }
     } catch {
-      // Fallback to local
+      return null;
     }
-    const category = CATEGORIES.find((c) => c.slug === slug);
-    return category || null;
+    return null;
   },
 
   async getProducts(params?: ProductFilterParams): Promise<Product[]> {
@@ -221,73 +218,9 @@ export const storeApi = {
         return res.data.map(mapDjangoProduct);
       }
     } catch (e) {
-      console.warn('Failed to fetch products from backend, using local fallback:', e);
+      console.warn('Failed to fetch products from backend:', e);
     }
-
-    let result = [...PRODUCTS];
-
-    if (params?.section) {
-      const s = params.section.toLowerCase();
-      if (s === 'feeding-collection' || s === 'feeding') {
-        result = result.filter((p) => p.isFeedingCollection || p.feedingConfig === 'both' || p.feedingConfig === 'feeding-only');
-      } else if (s === 'handstock' || s === 'handstocks') {
-        result = result.filter((p) => Boolean(p.isHandstock));
-      } else if (s === 'sarees') {
-        result = result.filter((p) => p.isSareesCollection || p.category === 'sarees');
-      } else if (s === 'kids-wear' || s === 'kidswear') {
-        result = result.filter((p) => p.isKidswearCollection || p.category === 'kids-collections');
-      } else if (s === 'new-arrivals') {
-        result = result.filter((p) => Boolean(p.isNewArrival));
-      } else if (s === 'best-sellers') {
-        result = result.filter((p) => Boolean(p.isBestseller || p.isFeatured));
-      }
-    }
-
-    if (params?.category) {
-      result = result.filter(
-        (p) => p.category.toLowerCase() === params.category?.toLowerCase() || p.slug === params.category
-      );
-    }
-
-    if (params?.clothingType) {
-      result = result.filter((p) => p.supportedClothingTypes.includes(params.clothingType!));
-    }
-
-    if (params?.handstock) {
-      result = result.filter((p) => Boolean(p.isHandstock));
-    }
-
-    if (params?.search) {
-      const q = params.search.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.categoryName.toLowerCase().includes(q) ||
-          p.fabric.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
-      );
-    }
-
-    if (params?.sortBy) {
-      switch (params.sortBy) {
-        case 'price-low':
-          result.sort((a, b) => a.price - b.price);
-          break;
-        case 'price-high':
-          result.sort((a, b) => b.price - a.price);
-          break;
-        case 'newest':
-          result.sort((a, b) => (b.isNewArrival ? 1 : 0) - (a.isNewArrival ? 1 : 0));
-          break;
-        case 'bestseller':
-        case 'popular':
-        default:
-          result.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
-          break;
-      }
-    }
-
-    return result;
+    return [];
   },
 
   async getProductBySlug(slug: string): Promise<Product | null> {
@@ -297,10 +230,9 @@ export const storeApi = {
         return mapDjangoProduct(res.data);
       }
     } catch (e) {
-      console.warn(`Failed to fetch product ${slug} from backend, using local fallback:`, e);
+      console.warn(`Failed to fetch product ${slug} from backend:`, e);
     }
-    const product = PRODUCTS.find((p) => p.slug === slug);
-    return product || null;
+    return null;
   },
 
   async getBestsellers(): Promise<Product[]> {
@@ -310,9 +242,9 @@ export const storeApi = {
         return res.data.map(mapDjangoProduct);
       }
     } catch (e) {
-      console.warn('Failed to fetch bestsellers from backend, using local fallback:', e);
+      console.warn('Failed to fetch bestsellers from backend:', e);
     }
-    return PRODUCTS.filter((p) => p.isFeatured);
+    return [];
   },
 
   async getNewArrivals(): Promise<Product[]> {
@@ -322,15 +254,15 @@ export const storeApi = {
         return res.data.map(mapDjangoProduct);
       }
     } catch (e) {
-      console.warn('Failed to fetch new arrivals from backend, using local fallback:', e);
+      console.warn('Failed to fetch new arrivals from backend:', e);
     }
-    return PRODUCTS.filter((p) => p.isNewArrival || p.badge === 'New Arrival');
+    return [];
   },
 
   async getHeroSlides(): Promise<HeroSlide[]> {
     try {
       const res = await apiClient.get<any[]>('/catalog/hero-slides/');
-      if (Array.isArray(res.data) && res.data.length > 0) {
+      if (Array.isArray(res.data)) {
         return res.data.map((s) => ({
           id: String(s.id),
           title: s.title,
@@ -341,9 +273,9 @@ export const storeApi = {
         }));
       }
     } catch (e) {
-      console.warn('Failed to fetch hero slides from backend, using local fallback:', e);
+      console.warn('Failed to fetch hero slides from backend:', e);
     }
-    return [...HERO_SLIDES];
+    return [];
   },
 
   async getHomeData(): Promise<{
@@ -402,7 +334,7 @@ export const storeApi = {
               mobileImage: getImageUrl(s.mobile_image_url || s.mobile_image || s.desktop_image_url || s.desktop_image),
               preserveArtwork: s.preserve_artwork ?? true,
             }))
-          : [...HERO_SLIDES];
+          : [];
 
         const categories: Category[] = Array.isArray(d.categories)
           ? d.categories.map((c: any) => ({
@@ -414,7 +346,7 @@ export const storeApi = {
               description: c.description || '',
               tagline: c.tagline || '',
             }))
-          : [...CATEGORIES];
+          : [];
 
         const rawSec = d.sections || {};
         return {
@@ -446,25 +378,28 @@ export const storeApi = {
         };
       }
     } catch (e) {
-      console.warn('Failed to fetch home data from backend, using fallback:', e);
+      console.warn('Failed to fetch home data from backend:', e);
     }
 
     return {
-      heroSlides: [...HERO_SLIDES],
-      categories: [...CATEGORIES],
+      heroSlides: [],
+      categories: [],
+      announcements: [],
+      testimonials: [],
+      sectionsMeta: {},
       sections: {
-        feedingCollection: PRODUCTS.filter((p) => p.feedingConfig === 'both' || p.feedingConfig === 'feeding-only'),
-        handstock: PRODUCTS.filter((p) => Boolean(p.isHandstock)),
-        sarees: PRODUCTS.filter((p) => p.category === 'sarees'),
-        kidsWear: PRODUCTS.filter((p) => p.category === 'kids-collections'),
-        newArrivals: PRODUCTS.filter((p) => p.isNewArrival),
-        bestSellers: PRODUCTS.filter((p) => p.isFeatured || p.isBestseller),
+        feedingCollection: [],
+        handstock: [],
+        sarees: [],
+        kidsWear: [],
+        newArrivals: [],
+        bestSellers: [],
       },
     };
   },
 
   async getReviews(): Promise<CustomerReview[]> {
-    return [...CUSTOMER_REVIEWS];
+    return [];
   },
 
   async getProductReviews(slug: string): Promise<{

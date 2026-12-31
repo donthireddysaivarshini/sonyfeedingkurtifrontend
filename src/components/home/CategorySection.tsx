@@ -1,7 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { CATEGORIES } from '../../data/categories';
 import { Category } from '../../types/product';
 import { getImageUrl } from '../../utils/imageUrl';
 
@@ -16,7 +15,7 @@ export const CategorySection: React.FC<CategorySectionProps> = ({
   onSelectCategory,
   activeCategorySlug,
 }) => {
-  const categories = propCategories && propCategories.length > 0 ? propCategories : CATEGORIES;
+  const categories = propCategories || [];
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -79,6 +78,10 @@ export const CategorySection: React.FC<CategorySectionProps> = ({
   const handleMouseUp = () => {
     isDragging.current = false;
   };
+
+  if (categories.length === 0) {
+    return null;
+  }
 
   return (
     <section aria-label="Browse Categories" className="relative bg-ivory-100/80 py-3 md:py-6 border-b border-ivory-300 group/cat">

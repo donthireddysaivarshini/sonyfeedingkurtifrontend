@@ -17,7 +17,6 @@ import { CartDrawer } from '../components/layout/CartDrawer';
 import { SearchModal } from '../components/layout/SearchModal';
 import { MobileDrawer } from '../components/layout/MobileDrawer';
 import { Product, Category } from '../types/product';
-import { PRODUCTS } from '../data/products';
 import { HeroSlide } from '../data/banners';
 import { storeApi } from '../services/api';
 import { useCart } from '../context/CartContext';
@@ -42,9 +41,12 @@ export const HomePage: React.FC = () => {
   };
 
   // Live homepage sections loaded from Django REST Framework backend
+  const [isHomeLoaded, setIsHomeLoaded] = useState(false);
   const [liveHomeData, setLiveHomeData] = useState<{
     heroSlides?: HeroSlide[];
     categories?: Category[];
+    announcements?: Array<{ id: number; text: string; icon?: string; link_url?: string; display_order?: number }>;
+    testimonials?: Array<any>;
     sectionsMeta?: Record<
       string,
       {
@@ -71,78 +73,29 @@ export const HomePage: React.FC = () => {
   useEffect(() => {
     let isMounted = true;
     storeApi.getHomeData().then((data) => {
-      if (isMounted && data) {
-        setLiveHomeData(data);
+      if (isMounted) {
+        if (data) setLiveHomeData(data);
+        setIsHomeLoaded(true);
       }
+    }).catch(() => {
+      if (isMounted) setIsHomeLoaded(true);
     });
     return () => {
       isMounted = false;
     };
   }, []);
 
-  // 1. Feeding & Non-Feeding Section:
-  const feedingCollectionProducts = React.useMemo(() => {
-    if (liveHomeData?.sections?.feedingCollection && liveHomeData.sections.feedingCollection.length > 0) {
-      return liveHomeData.sections.feedingCollection;
-    }
-    const preferredOrder = ['prod-26', 'prod-29', 'prod-27', 'prod-5', 'prod-1', 'prod-2', 'prod-4', 'prod-10'];
-    const filtered = PRODUCTS.filter(
-      (p) => p.feedingConfig === 'both' || p.feedingConfig === 'feeding-only'
-    );
-    return [...filtered].sort((a, b) => {
-      const idxA = preferredOrder.indexOf(a.id);
-      const idxB = preferredOrder.indexOf(b.id);
-      return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
-    });
-  }, [liveHomeData]);
-
-  // 2. Handstock: Ready-to-dispatch inventory
-  const handstockProducts = React.useMemo(() => {
-    if (liveHomeData?.sections?.handstock && liveHomeData.sections.handstock.length > 0) {
-      return liveHomeData.sections.handstock;
-    }
-    return PRODUCTS.filter((p) => Boolean(p.isHandstock));
-  }, [liveHomeData]);
-
-  // 3. Sarees: Traditional Kanchivaram silk, handloom cotton-silk, Paithani & Banarasi sarees
-  const sareeProducts = React.useMemo(() => {
-    if (liveHomeData?.sections?.sarees && liveHomeData.sections.sarees.length > 0) {
-      return liveHomeData.sections.sarees;
-    }
-    const order = ['prod-6', 'prod-24', 'prod-25', 'prod-17', 'prod-14', 'prod-18'];
-    return PRODUCTS.filter((p) => p.category === 'sarees').sort(
-      (a, b) => order.indexOf(a.id) - order.indexOf(b.id)
-    );
-  }, [liveHomeData]);
-
-  // 4. Kids Wear: Toddler frocks, mom-child twinning, pattu pavadai & kids kurta sets
-  const kidsWearProducts = React.useMemo(() => {
-    if (liveHomeData?.sections?.kidsWear && liveHomeData.sections.kidsWear.length > 0) {
-      return liveHomeData.sections.kidsWear;
-    }
-    return PRODUCTS.filter((p) => p.category === 'kids-collections');
-  }, [liveHomeData]);
-
-  // 5. New Arrivals: Fresh festive and seasonal launches
-  const newArrivalProducts = React.useMemo(() => {
-    if (liveHomeData?.sections?.newArrivals && liveHomeData.sections.newArrivals.length > 0) {
-      return liveHomeData.sections.newArrivals;
-    }
-    return PRODUCTS.filter((p) => p.isNewArrival);
-  }, [liveHomeData]);
-
-  // 6. Best Sellers: Customer-favorite sarees, frocks & feeding designs
-  const bestSellerProducts = React.useMemo(() => {
-    if (liveHomeData?.sections?.bestSellers && liveHomeData.sections.bestSellers.length > 0) {
-      return liveHomeData.sections.bestSellers;
-    }
-    return PRODUCTS.filter((p) => p.isFeatured || p.isBestseller);
-  }, [liveHomeData]);
+  const feedingCollectionProducts = liveHomeData?.sections?.feedingCollection || [];
+  const handstockProducts = liveHomeData?.sections?.handstock || [];
+  const sareeProducts = liveHomeData?.sections?.sarees || [];
+  const kidsWearProducts = liveHomeData?.sections?.kidsWear || [];
+  const newArrivalProducts = liveHomeData?.sections?.newArrivals || [];
+  const bestSellerProducts = liveHomeData?.sections?.bestSellers || [];
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50 w-full overflow-x-hidden selection:bg-maroon-100 selection:text-maroon-900">
       {/* 1. Continuous Marquee Announcement Bar */}
-      <AnnouncementBar />
+      <AnnouncementBar items={liveHomeData?.announcements} loaded={isHomeLoaded} />
 
       {/* 2. Sticky Header */}
       <Header
@@ -154,15 +107,20 @@ export const HomePage: React.FC = () => {
       {/* Main Content Area Matching GSS Section Sequence */}
       <main className="flex-1 w-full overflow-x-hidden">
         {/* Section 0: Widescreen Hero Banner Slider */}
-        <HeroBanner slides={liveHomeData?.heroSlides} />
+        {isHomeLoaded && (liveHomeData?.heroSlides?.length || 0) > 0 && (
+          <HeroBanner slides={liveHomeData?.heroSlides} />
+        )}
 
-        {/* Section 1: Browse Categories Circles (All 8 Sony Collections) */}
-        <CategorySection
-          categories={liveHomeData?.categories}
-          onSelectCategory={handleSelectCategory}
-        />
+        {/* Section 1: Browse Categories Circles (Live Backend Categories) */}
+        {isHomeLoaded && (liveHomeData?.categories?.length || 0) > 0 && (
+          <CategorySection
+            categories={liveHomeData?.categories}
+            onSelectCategory={handleSelectCategory}
+          />
+        )}
 
         {/* Section 3: Sliding Carousel 1 — Feeding & Non-Feeding (Floats Left) */}
+        {feedingCollectionProducts.length > 0 && (
         <ProductSliderSection
           id="feeding-collection"
           title={liveHomeData?.sectionsMeta?.['feeding-collection']?.title || 'Feeding & Non-Feeding'}
@@ -176,8 +134,10 @@ export const HomePage: React.FC = () => {
           }
           direction="left"
         />
+        )}
 
         {/* Section 4: Sliding Carousel 2 — Handstock (Floats Right) */}
+        {handstockProducts.length > 0 && (
         <ProductSliderSection
           id="handstock"
           title={liveHomeData?.sectionsMeta?.['handstock']?.title || 'Handstocks'}
@@ -187,8 +147,10 @@ export const HomePage: React.FC = () => {
           badgeLabel={liveHomeData?.sectionsMeta?.['handstock']?.badge_label || 'Ready to Ship'}
           direction="right"
         />
+        )}
 
         {/* Section 5: Sliding Carousel 3 — Sarees (Floats Left) */}
+        {sareeProducts.length > 0 && (
         <ProductSliderSection
           id="sarees"
           title={liveHomeData?.sectionsMeta?.['sarees']?.title || 'Sarees'}
@@ -198,8 +160,10 @@ export const HomePage: React.FC = () => {
           badgeLabel={liveHomeData?.sectionsMeta?.['sarees']?.badge_label || 'Pure Silk'}
           direction="left"
         />
+        )}
 
         {/* Section 6: Sliding Carousel 4 — Kids Wear (Floats Right) */}
+        {kidsWearProducts.length > 0 && (
         <ProductSliderSection
           id="kids-wear"
           title={liveHomeData?.sectionsMeta?.['kids-wear']?.title || 'Kids Wear'}
@@ -209,8 +173,10 @@ export const HomePage: React.FC = () => {
           badgeLabel={liveHomeData?.sectionsMeta?.['kids-wear']?.badge_label || 'Festive'}
           direction="right"
         />
+        )}
 
         {/* Section 7: Sliding Carousel 5 — New Arrivals (Floats Left) */}
+        {newArrivalProducts.length > 0 && (
         <ProductSliderSection
           id="new-arrivals"
           title={liveHomeData?.sectionsMeta?.['new-arrivals']?.title || 'New Arrivals'}
@@ -220,8 +186,10 @@ export const HomePage: React.FC = () => {
           badgeLabel={liveHomeData?.sectionsMeta?.['new-arrivals']?.badge_label || 'New'}
           direction="left"
         />
+        )}
 
         {/* Section 8: Sliding Carousel 6 — Best Sellers (Floats Right) */}
+        {bestSellerProducts.length > 0 && (
         <ProductSliderSection
           id="best-sellers"
           title={liveHomeData?.sectionsMeta?.['best-sellers']?.title || 'Best Sellers'}
@@ -231,12 +199,13 @@ export const HomePage: React.FC = () => {
           badgeLabel={liveHomeData?.sectionsMeta?.['best-sellers']?.badge_label || 'Best Seller'}
           direction="right"
         />
+        )}
 
         {/* Section 6: Social Proof Strip */}
         <SocialProofBanner />
 
         {/* Section 7: Loved by our women (Customer Testimonials Carousel) */}
-        <CustomerTestimonials />
+        <CustomerTestimonials items={liveHomeData?.testimonials} loaded={isHomeLoaded} />
 
         {/* Trust Badges Strip (3 Pillars) — moved to bottom per UX architecture */}
         <WhyChooseUs />

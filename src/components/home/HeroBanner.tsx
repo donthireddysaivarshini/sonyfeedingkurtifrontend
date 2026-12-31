@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { HERO_SLIDES, HeroSlide } from '../../data/banners';
+import { HeroSlide } from '../../data/banners';
 import { getImageUrl } from '../../utils/imageUrl';
 
 interface HeroBannerProps {
@@ -9,19 +9,23 @@ interface HeroBannerProps {
 }
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({ slides: propSlides }) => {
-  const slides = propSlides && propSlides.length > 0 ? propSlides : HERO_SLIDES;
+  const slides = propSlides || [];
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || slides.length <= 1) return;
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slides.length);
     }, 6000);
     return () => clearInterval(interval);
   }, [isPaused, slides.length]);
 
-  const slide = slides[currentSlide] || slides[0] || HERO_SLIDES[0];
+  if (slides.length === 0) {
+    return null;
+  }
+
+  const slide = slides[currentSlide] || slides[0];
 
   return (
     <section

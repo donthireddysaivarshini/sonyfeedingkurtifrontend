@@ -12,12 +12,11 @@ import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { storeApi } from '../services/api';
 import { Product } from '../types/product';
-import { PRODUCTS } from '../data/products';
 
 export const WishlistPage: React.FC = () => {
   const { wishlistCount, isInWishlist } = useWishlist();
   const { openCart } = useCart();
-  const [allProducts, setAllProducts] = useState<Product[]>(PRODUCTS);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [selectedProductForModal, setSelectedProductForModal] = useState<Product | null>(null);
@@ -25,8 +24,8 @@ export const WishlistPage: React.FC = () => {
   useEffect(() => {
     let isMounted = true;
     storeApi.getProducts().then((items) => {
-      if (isMounted && items && items.length > 0) {
-        setAllProducts(items);
+      if (isMounted) {
+        setAllProducts(items || []);
       }
     });
     return () => {

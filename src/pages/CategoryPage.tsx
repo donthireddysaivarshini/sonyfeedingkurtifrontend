@@ -14,8 +14,7 @@ import { FilterDrawer } from '../components/shop/FilterDrawer';
 import { SortDropdown } from '../components/shop/SortDropdown';
 import { ActiveFilterPills } from '../components/shop/ActiveFilterPills';
 import { filterAndSortProducts } from '../utils/filterProducts';
-import { PRODUCTS } from '../data/products';
-import { CATEGORIES, resolveCategorySlug } from '../data/categories';
+import { resolveCategorySlug } from '../data/categories';
 import { Product, ProductSize, Category } from '../types/product';
 import { storeApi } from '../services/api';
 import { useCart } from '../context/CartContext';
@@ -72,9 +71,9 @@ export const CategoryPage: React.FC = () => {
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [selectedProductForModal, setSelectedProductForModal] = useState<Product | null>(null);
 
-  // Live categories and products from Django backend (with initial fallback)
-  const [categoriesList, setCategoriesList] = useState<Category[]>(CATEGORIES);
-  const [productsList, setProductsList] = useState<Product[]>(PRODUCTS);
+  // Live categories and products strictly from Django backend
+  const [categoriesList, setCategoriesList] = useState<Category[]>([]);
+  const [productsList, setProductsList] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -86,16 +85,12 @@ export const CategoryPage: React.FC = () => {
     ])
       .then(([cats, prods, directCat]) => {
         if (!isMounted) return;
-        if (cats && cats.length > 0) {
-          const mergedCats = [...cats];
-          if (directCat && !mergedCats.some((c) => c.slug?.toLowerCase() === directCat.slug?.toLowerCase())) {
-            mergedCats.push(directCat);
-          }
-          setCategoriesList(mergedCats);
+        const mergedCats = [...(cats || [])];
+        if (directCat && !mergedCats.some((c) => c.slug?.toLowerCase() === directCat.slug?.toLowerCase())) {
+          mergedCats.push(directCat);
         }
-        if (prods && prods.length > 0) {
-          setProductsList(prods);
-        }
+        setCategoriesList(mergedCats);
+        setProductsList(prods || []);
         setIsLoading(false);
       })
       .catch(() => {

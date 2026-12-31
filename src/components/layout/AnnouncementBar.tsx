@@ -7,11 +7,25 @@ interface AnnouncementItem {
   link_url?: string;
 }
 
-export const AnnouncementBar: React.FC = () => {
+interface AnnouncementBarProps {
+  items?: Array<{ icon?: string; text: string; link_url?: string }>;
+  loaded?: boolean;
+}
+
+export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ items: propItems, loaded: propLoaded }) => {
   const [items, setItems] = useState<AnnouncementItem[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(Boolean(propLoaded));
 
   useEffect(() => {
+    if (propLoaded !== undefined) {
+      setIsLoaded(propLoaded);
+      setItems((propItems || []).map((a) => ({
+        icon: a.icon || '✨',
+        text: a.text,
+        link_url: a.link_url || '',
+      })));
+      return;
+    }
     let mounted = true;
     storeApi.getHomeData().then((data) => {
       if (!mounted) return;
@@ -29,19 +43,14 @@ export const AnnouncementBar: React.FC = () => {
       if (mounted) setIsLoaded(true);
     });
     return () => { mounted = false; };
-  }, []);
+  }, [propItems, propLoaded]);
 
-  if (isLoaded && items.length === 0) {
+  if (!isLoaded || items.length === 0) {
     return null;
   }
 
   // Duplicate items for seamless marquee
-  const displayItems = items.length > 0 ? items : [
-    { icon: '✨', text: 'Welcome to Sony Collections' },
-    { icon: '💜', text: 'Moms Love' },
-    { icon: '🚚', text: 'Free Shipping All Over India' },
-  ];
-  const tickerItems = [...displayItems, ...displayItems];
+  const tickerItems = [...items, ...items];
 
   return (
     <aside aria-label="Announcement" className="border-b border-maroon-900/20 bg-maroon-800 py-1.5 text-cream-50 overflow-hidden select-none">

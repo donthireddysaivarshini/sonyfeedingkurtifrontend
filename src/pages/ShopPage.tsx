@@ -14,8 +14,7 @@ import { FilterDrawer } from '../components/shop/FilterDrawer';
 import { SortDropdown } from '../components/shop/SortDropdown';
 import { ActiveFilterPills } from '../components/shop/ActiveFilterPills';
 import { filterAndSortProducts } from '../utils/filterProducts';
-import { CATEGORIES, resolveCategorySlug } from '../data/categories';
-import { PRODUCTS } from '../data/products';
+import { resolveCategorySlug } from '../data/categories';
 import { Product, ProductSize, Category } from '../types/product';
 import { storeApi } from '../services/api';
 import { useCart } from '../context/CartContext';
@@ -73,20 +72,20 @@ export const ShopPage: React.FC = () => {
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [selectedProductForModal, setSelectedProductForModal] = useState<Product | null>(null);
 
-  // Live products & categories loaded from Django backend (with initial fallback)
-  const [productsList, setProductsList] = useState<Product[]>(PRODUCTS);
-  const [categoriesList, setCategoriesList] = useState<Category[]>(CATEGORIES);
+  // Live products & categories loaded strictly from Django backend
+  const [productsList, setProductsList] = useState<Product[]>([]);
+  const [categoriesList, setCategoriesList] = useState<Category[]>([]);
 
   useEffect(() => {
     let isMounted = true;
     storeApi.getProducts().then((res) => {
-      if (isMounted && res && res.length > 0) {
-        setProductsList(res);
+      if (isMounted) {
+        setProductsList(res || []);
       }
     });
     storeApi.getCategories().then((cats) => {
-      if (isMounted && cats && cats.length > 0) {
-        setCategoriesList(cats);
+      if (isMounted) {
+        setCategoriesList(cats || []);
       }
     });
     return () => {
@@ -215,7 +214,7 @@ export const ShopPage: React.FC = () => {
           {/* Status count */}
           <div className="text-xs text-ink-muted">
             Showing <strong className="text-ink-primary font-bold">{matchingProducts.length}</strong> of{' '}
-            {PRODUCTS.length} styles
+            {productsList.length} styles
           </div>
 
           {/* Controls: Mobile Filter Drawer Button & Sort */}

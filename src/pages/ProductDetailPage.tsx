@@ -31,7 +31,6 @@ import { ProductCard } from '../components/products/ProductCard';
 import { QuickSelectModal } from '../components/products/QuickSelectModal';
 import { FeedingOptionSelector } from '../components/products/FeedingOptionSelector';
 import { SITE_CONFIG } from '../config/siteConfig';
-import { PRODUCTS } from '../data/products';
 import { getImageUrl } from '../utils/imageUrl';
 import { Product, ClothingType, ProductColor, ProductSize, ProductVariant, FeedingConfiguration, ProductReview } from '../types/product';
 import { storeApi } from '../services/api';
@@ -65,15 +64,36 @@ export const ProductDetailPage: React.FC = () => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  // Find matching product by slug (initialized from local cache if available, enriched from backend)
-  const [product, setProduct] = useState<Product | null>(() => PRODUCTS.find((p) => p.slug === slug) || null);
+  // Fetch product strictly from Django backend by slug (deleted products show Not Found)
+  const [product, setProduct] = useState<Product | null>(null);
+  const [isProductLoading, setIsProductLoading] = useState(true);
+  const [allLiveProducts, setAllLiveProducts] = useState<Product[]>([]);
 
   useEffect(() => {
-    if (!slug) return;
     let isMounted = true;
+    storeApi.getProducts().then((items) => {
+      if (isMounted) setAllLiveProducts(items || []);
+    });
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!slug) {
+      setProduct(null);
+      setIsProductLoading(false);
+      return;
+    }
+    let isMounted = true;
+    setIsProductLoading(true);
     storeApi.getProductBySlug(slug).then((fetched) => {
-      if (isMounted && fetched) {
+      if (isMounted) {
         setProduct(fetched);
+        setIsProductLoading(false);
+      }
+    }).catch(() => {
+      if (isMounted) {
+        setProduct(null);
+        setIsProductLoading(false);
       }
     });
     return () => {
@@ -282,6 +302,23 @@ export const ProductDetailPage: React.FC = () => {
     }
   };
 
+  if (isProductLoading) {
+    return (
+      <div className="min-h-screen flex flex-col bg-ivory">
+        <Header
+          onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+          onOpenCart={openCart}
+        />
+        <main className="flex-1 max-w-4xl mx-auto px-4 py-20 text-center">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-800" />
+          <p className="mt-3 text-sm text-ink-secondary">Loading product details...</p>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   if (!product) {
     return (
       <div className="min-h-screen flex flex-col bg-ivory">
@@ -486,8 +523,8 @@ export const ProductDetailPage: React.FC = () => {
     );
   };
 
-  // Related products from same category or relevant collection
-  const relatedProducts = PRODUCTS.filter(
+  // Related products strictly from live backend products
+  const relatedProducts = allLiveProducts.filter(
     (p) => p.id !== product.id && (p.category === product.category || p.feedingConfig === product.feedingConfig)
   ).slice(0, 4);
 

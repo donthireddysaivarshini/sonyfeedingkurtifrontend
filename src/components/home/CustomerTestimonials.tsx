@@ -13,64 +13,36 @@ interface TestimonialItem {
   rating: number;
 }
 
-const FALLBACK_TESTIMONIALS: TestimonialItem[] = [
-  {
-    id: 'test-1',
-    name: 'Priya Sundaram',
-    city: 'Chennai, Tamil Nadu',
-    garment: 'Ananya Cotton Feeding Kurti',
-    quote: 'The invisible dual zip placement is incredible. I can nurse comfortably at family events without having to change my entire outfit. The mulmul fabric is so soft and breathable.',
-    image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&auto=format&fit=crop&q=80',
-    rating: 5,
-  },
-  {
-    id: 'test-2',
-    name: 'Deepika Rao',
-    city: 'Hyderabad, Telangana',
-    garment: 'Royal Chanderi Anarkali Kurti',
-    quote: 'Ordered this for my daughter’s naming ceremony. Elegant drape, rich embroidery, and completely discreet feeding zips. Received so many compliments!',
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
-    rating: 5,
-  },
-  {
-    id: 'test-3',
-    name: 'Ananya Sharma',
-    city: 'Bangalore, Karnataka',
-    garment: 'Meera Floral Tiered Feeding Frock',
-    quote: 'Finding stylish and authentic ethnic clothes felt impossible until I found Sony Collections. The fits are relaxed and flattering. Excellent stitch quality!',
-    image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&auto=format&fit=crop&q=80',
-    rating: 5,
-  },
-  {
-    id: 'test-4',
-    name: 'Kavitha Ramaswamy',
-    city: 'Coimbatore, Tamil Nadu',
-    garment: 'Aarohi Festive Kurti & Dupatta Set',
-    quote: 'Very comfortable pure cotton lining. Fast courier delivery and honest customer support. Truly designed thoughtfully for nursing mothers.',
-    image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=300&auto=format&fit=crop&q=80',
-    rating: 5,
-  },
-];
+interface CustomerTestimonialsProps {
+  items?: any[];
+  loaded?: boolean;
+}
 
-export const CustomerTestimonials: React.FC = () => {
+export const CustomerTestimonials: React.FC<CustomerTestimonialsProps> = ({ items: propItems, loaded: propLoaded }) => {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(Boolean(propLoaded));
 
   useEffect(() => {
+    const mapItem = (t: any): TestimonialItem => ({
+      id: String(t.id),
+      name: t.customer_name || t.name,
+      city: t.city_state || t.customer_city || t.city || '',
+      garment: t.garment_purchased || t.product_name || t.garment || '',
+      quote: t.quote || t.review_text || '',
+      image: t.image_url ? getImageUrl(t.image_url) : (t.image ? getImageUrl(t.image) : (t.customer_image ? getImageUrl(t.customer_image) : '')),
+      rating: t.rating || 5,
+    });
+    if (propLoaded !== undefined) {
+      setIsLoaded(propLoaded);
+      setTestimonials((propItems || []).map(mapItem));
+      return;
+    }
     let mounted = true;
     storeApi.getHomeData().then((data) => {
       if (!mounted) return;
       setIsLoaded(true);
       if (data && data.testimonials && data.testimonials.length > 0) {
-        setTestimonials(data.testimonials.map((t: any) => ({
-          id: String(t.id),
-          name: t.customer_name || t.name,
-          city: t.city_state || t.customer_city || t.city || '',
-          garment: t.garment_purchased || t.product_name || t.garment || '',
-          quote: t.quote || t.review_text || '',
-          image: t.image_url ? getImageUrl(t.image_url) : (t.image ? getImageUrl(t.image) : (t.customer_image ? getImageUrl(t.customer_image) : '')),
-          rating: t.rating || 5,
-        })));
+        setTestimonials(data.testimonials.map(mapItem));
       } else {
         setTestimonials([]);
       }
@@ -78,13 +50,13 @@ export const CustomerTestimonials: React.FC = () => {
       if (mounted) setIsLoaded(true);
     });
     return () => { mounted = false; };
-  }, []);
+  }, [propItems, propLoaded]);
 
-  if (isLoaded && testimonials.length === 0) {
+  if (!isLoaded || testimonials.length === 0) {
     return null;
   }
 
-  const activeTestimonials = testimonials.length > 0 ? testimonials : FALLBACK_TESTIMONIALS;
+  const activeTestimonials = testimonials;
 
   return (
     <section className="relative overflow-hidden bg-cream-50 py-16 sm:py-20 md:py-24 border-b border-stone-200/80">
