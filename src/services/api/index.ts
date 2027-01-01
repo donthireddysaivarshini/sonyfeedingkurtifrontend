@@ -154,9 +154,9 @@ export const storeApi = {
       console.warn('Failed to fetch site config from backend:', e);
     }
     return {
-      shipping_fee: 99,
-      free_shipping_threshold: 1499,
-      shipping_notice: 'Free shipping across India on orders above ₹1499',
+      shipping_fee: 0,
+      free_shipping_threshold: 0,
+      shipping_notice: '',
       exchange_window_days: 7,
       max_saved_addresses: 3,
     };

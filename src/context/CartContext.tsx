@@ -187,7 +187,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         items,
         subtotal,
         shippingFee,
-        shippingNote: 'Official delivery rates to be confirmed upon launch',
+        shippingNote: 'Calculated at checkout based on store shipping policy',
         total,
         totalItemsCount,
         isCartOpen,

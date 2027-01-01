@@ -218,7 +218,7 @@ export const CheckoutPage: React.FC = () => {
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email.trim() || !emailRegex.test(email.trim())) {
+    if (email.trim() && !emailRegex.test(email.trim())) {
       errs.email = 'Please enter a valid email address.';
     }
 
@@ -593,16 +593,16 @@ export const CheckoutPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Email Address */}
+                  {/* Email Address (Optional) */}
                   <div>
                     <label className="text-xs font-bold text-ink-primary block mb-1">
-                      Email Address <span className="text-rose-600">*</span>
+                      Email Address <span className="text-ink-muted font-normal">(Optional)</span>
                     </label>
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="order-updates@example.com"
+                      placeholder="Email for order updates (optional)"
                       className={`w-full text-xs p-2.5 rounded-xl border bg-white focus:outline-none focus:ring-1 ${
                         errors.email ? 'border-rose-500 focus:ring-rose-500 bg-rose-50/20' : 'border-ivory-300 focus:ring-brand-700'
                       }`}
