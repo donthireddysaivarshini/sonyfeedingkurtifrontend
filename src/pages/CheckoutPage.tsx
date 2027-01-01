@@ -75,11 +75,11 @@ export const CheckoutPage: React.FC = () => {
   const [pincode, setPincode] = useState('');
   const [saveAddress, setSaveAddress] = useState(true);
 
-  // Dynamic Site Config (shipping fees & policies)
+  // Dynamic Site Config (loaded from Django Admin Site Configuration)
   const [siteConfig, setSiteConfig] = useState({
-    shipping_fee: 99,
-    free_shipping_threshold: 1499,
-    shipping_notice: 'Free shipping across India on orders above ₹1499',
+    shipping_fee: 0,
+    free_shipping_threshold: 0,
+    shipping_notice: '',
     max_saved_addresses: 3,
   });
 

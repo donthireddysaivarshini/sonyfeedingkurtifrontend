@@ -165,7 +165,7 @@ export const storeApi = {
   async getCategories(): Promise<Category[]> {
     try {
       const res = await apiClient.get<any[]>('/catalog/categories/');
-      if (Array.isArray(res.data) && res.data.length > 0) {
+      if (Array.isArray(res.data)) {
         return res.data.map((c) => ({
           id: c.slug,
           name: c.name,
