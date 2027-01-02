@@ -27,11 +27,13 @@ interface AuthResponse {
 }
 
 function mapBackendUser(bUser: AuthResponse['user']): UserProfile {
-  const name = [bUser.first_name, bUser.last_name].filter(Boolean).join(' ') || bUser.email.split('@')[0];
+  const name =
+    [bUser.first_name, bUser.last_name].filter(Boolean).join(' ') ||
+    (bUser.email ? bUser.email.split('@')[0] : bUser.phone || 'Customer');
   return {
     id: String(bUser.id),
     name,
-    email: bUser.email,
+    email: bUser.email || '',
     phone: bUser.phone || '',
   };
 }

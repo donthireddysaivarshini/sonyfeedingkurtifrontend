@@ -76,6 +76,7 @@ export interface CouponValidationResponse {
 }
 
 export interface CheckoutInput {
+  email?: string;
   address_id?: number | string;
   address?: {
     first_name?: string;

@@ -174,7 +174,7 @@ export const CheckoutPage: React.FC = () => {
   useEffect(() => {
     if (user) {
       if (!fullName) setFullName(user.name);
-      if (!email) setEmail(user.email);
+      if (!email && user.email) setEmail(user.email);
       if (!phone && user.phone) setPhone(user.phone);
     }
   }, [user]);
@@ -312,6 +312,7 @@ export const CheckoutPage: React.FC = () => {
 
     try {
       const checkoutRes = await orderService.checkout({
+        email: (email || '').trim() || undefined,
         address_id: !isAddingNewAddress && selectedAddressId && !isNaN(Number(selectedAddressId)) ? Number(selectedAddressId) : undefined,
         address: addressPayload,
         payment_method: 'razorpay',
